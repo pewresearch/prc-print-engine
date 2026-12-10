@@ -70,6 +70,25 @@ class Print_Engine {
 	);
 
 	/**
+	 * Details summary titles that move to the glossary front-matter page.
+	 *
+	 * Keys are lowercase, single-spaced, with no trailing punctuation: a summary
+	 * is normalized the same way before it is compared. A value sets the page
+	 * heading for that box; null keeps the box's own summary text.
+	 *
+	 * @var array<string, string|null>
+	 */
+	public const GLOSSARY_TITLES = array(
+		'terminology'                   => null,
+		'key term'                      => null,
+		'key terms'                     => null,
+		'terms used in this report'     => null,
+		'list of key terms'             => null,
+		'key terms used on this page'   => 'Key terms',
+		'key terms used in this report' => 'Key terms',
+	);
+
+	/**
 	 * Key terms / terminology details extracted for a front-matter page.
 	 *
 	 * @var array<int, array{title:string,html:string}>
@@ -2054,13 +2073,23 @@ class Print_Engine {
 	}
 
 	/**
-	 * Whether a details summary is a Key terms / Terminology box.
+	 * Whether a details summary is one of the GLOSSARY_TITLES boxes.
 	 *
 	 * @param string $summary Normalized summary.
 	 * @return bool
 	 */
 	private function is_glossary_summary( string $summary ): bool {
-		return in_array( $summary, array( 'key terms', 'key term', 'terminology' ), true );
+		return array_key_exists( $this->glossary_title_key( $summary ), self::GLOSSARY_TITLES );
+	}
+
+	/**
+	 * GLOSSARY_TITLES key for a normalized summary.
+	 *
+	 * @param string $summary Normalized summary.
+	 * @return string
+	 */
+	private function glossary_title_key( string $summary ): string {
+		return trim( (string) preg_replace( '/[\s\p{P}]+$/u', '', $summary ) );
 	}
 
 	/**
@@ -2074,12 +2103,14 @@ class Print_Engine {
 	 * @param array $seen_hashes Dedupe accumulator.
 	 */
 	private function collect_glossary_chunk( array $block, array &$seen_hashes ): void {
-		$title = $this->get_details_summary_label( $block );
+		$title = self::GLOSSARY_TITLES[ $this->glossary_title_key( $this->get_details_summary( $block ) ) ]
+			?? $this->get_details_summary_label( $block );
 		if ( '' === $title ) {
 			$title = 'Key terms';
 		}
+		$title_key = $this->glossary_title_key( strtolower( $title ) );
 		foreach ( $this->glossary_chunks as $chunk ) {
-			if ( 0 === strcasecmp( $chunk['title'], $title ) ) {
+			if ( $this->glossary_title_key( strtolower( $chunk['title'] ) ) === $title_key ) {
 				return;
 			}
 		}
@@ -2452,7 +2483,9 @@ class Print_Engine {
 	 * pushes the whole figure to a later page. Moving the figure to the front
 	 * of the content anchors the float at the top. Only applies when the first
 	 * left/right-floated chart appears in the lead section (before the first
-	 * section heading).
+	 * section heading) and only text comes before it: charts never print out
+	 * of source order, so a floated chart never passes an earlier chart, box,
+	 * table or details block.
 	 *
 	 * @param string $content Rendered body content HTML.
 	 * @return string
@@ -2471,6 +2504,11 @@ class Print_Engine {
 			$first_heading = $heading_match[0][1];
 		}
 		if ( $offset > $first_heading ) {
+			return $content;
+		}
+		// Only text may come before it: never move a chart above another
+		// figure, a box (Key takeaways, callouts), a table or details.
+		if ( preg_match( '/<(?:figure|table|details|aside|iframe|div|section|blockquote)[\s>]/', substr( $content, 0, $offset ) ) ) {
 			return $content;
 		}
 

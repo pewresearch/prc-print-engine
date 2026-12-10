@@ -25,6 +25,10 @@ import {
 	TOLERANCE_PX,
 } from './page-measure';
 
+// Blocks a chart never moves above (charts keep their source order).
+const NON_TEXT_BLOCKS =
+	'figure, table, details, aside, iframe, .print-engine-box, .wp-block-group';
+
 const LEAD_CLASS = 'print-engine-chart-unit__lead';
 
 /**
@@ -106,7 +110,8 @@ export function opensSection(el) {
  * page: in front of an earlier block of its section, at most
  * MAX_CHART_DELAY above where it sits now, so the text from there on wraps
  * beside it. Never above its section heading, a block that started on an
- * earlier page, or another chart.
+ * earlier page, another chart, or any block that is not text (a box,
+ * table, details block or figure).
  *
  * @param {Element} figure   Floated chart.
  * @param {Element} rendered Page content wrapper.
@@ -152,10 +157,13 @@ export function hoistTarget(figure, rendered, bounds) {
 		prev;
 		prev = prev.previousElementSibling
 	) {
+		// Charts stay in source order: never above another chart, figure,
+		// box (takeaways, callouts), table or details block.
 		if (
 			prev.hasAttribute('data-split-from') ||
 			isPrintChartFigure(prev) ||
-			prev.querySelector('figure')
+			prev.matches(NON_TEXT_BLOCKS) ||
+			prev.querySelector(NON_TEXT_BLOCKS)
 		) {
 			return null;
 		}

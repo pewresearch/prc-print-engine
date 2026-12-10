@@ -17,7 +17,7 @@ assets by chunk 6.84 KiB (name: index)
 asset [1m[32mblock.json[39m[22m 273 bytes [1m[32m[emitted][39m[22m [from: src/block.json] [1m[32m[copied][39m[22m
 Entrypoint [1mview[39m[22m [1m[33m[big][39m[22m 598 KiB = [1m[32mview.css[39m[22m 24.7 KiB [1m[32mview.js[39m[22m 548 KiB [1m[32mview-rtl.css[39m[22m 24.7 KiB [1m[32mview.asset.php[39m[22m 98 bytes
 Entrypoint [1mindex[39m[22m 6.84 KiB = [1m[32mindex.js[39m[22m 6.6 KiB [1m[32mindex.asset.php[39m[22m 242 bytes
-orphan modules 589 KiB (javascript) 937 bytes (runtime) [1m[33m[orphan][39m[22m 392 modules
+orphan modules 590 KiB (javascript) 937 bytes (runtime) [1m[33m[orphan][39m[22m 392 modules
 runtime modules 1.29 KiB 6 modules
 built modules 1000 KiB (javascript) 24.7 KiB (css/mini-extract) [1m[33m[built][39m[22m
   modules by path [1m../../node_modules/pagedjs/[39m[22m 597 KiB 122 modules
@@ -50,4 +50,4 @@ Entrypoints:
 You can limit the size of your bundles by using import() or require.ensure to lazy load some parts of your application.
 For more info visit https://webpack.js.org/guides/code-splitting/[39m[22m
 
-webpack 5.106.2 compiled with [1m[33m3 warnings[39m[22m in 23332 ms
+webpack 5.106.2 compiled with [1m[33m3 warnings[39m[22m in 8393 ms

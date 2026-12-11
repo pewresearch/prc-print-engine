@@ -89,6 +89,14 @@ class Print_Engine {
 	);
 
 	/**
+	 * Legacy collapsible block, sorted like core/details. Its title is the
+	 * `title` attribute, not a <summary>.
+	 *
+	 * @var string
+	 */
+	private const COLLAPSIBLE_BLOCK = 'prc-block/collapsible';
+
+	/**
 	 * Key terms / terminology details extracted for a front-matter page.
 	 *
 	 * @var array<int, array{title:string,html:string}>
@@ -1178,7 +1186,7 @@ class Print_Engine {
 				break;
 			}
 
-			if ( 'core/details' === $name ) {
+			if ( $this->is_details_box( $block ) ) {
 				$kind = $this->classify_details_block( $block );
 				if ( 'research' === $kind ) {
 					$research_html .= $this->dedupe_extracted_html(
@@ -1331,7 +1339,7 @@ class Print_Engine {
 				continue;
 			}
 
-			if ( 'core/details' === $name ) {
+			if ( $this->is_details_box( $block ) ) {
 				$kind = $this->classify_details_block( $block );
 				if ( 'research' === $kind ) {
 					$research_html .= $this->dedupe_extracted_html(
@@ -2005,7 +2013,7 @@ class Print_Engine {
 			if ( null === $name && '' === trim( (string) ( $block['innerHTML'] ?? '' ) ) ) {
 				continue;
 			}
-			if ( 'core/details' !== $name ) {
+			if ( ! $this->is_details_box( $block ) ) {
 				return array(
 					'all_extractable' => false,
 					'research_html'   => '',
@@ -2044,19 +2052,26 @@ class Print_Engine {
 	}
 
 	/**
-	 * Classify a core/details block as research, pew_knight, glossary, or neither.
+	 * Classify a details or collapsible block as research, pew_knight, glossary, or neither.
 	 *
-	 * @param array $block Parsed details block.
+	 * @param array $block Parsed details or collapsible block.
 	 * @return string 'research'|'pew_knight'|'glossary'|''
 	 */
 	private function classify_details_block( array $block ): string {
-		$class = (string) ( $block['attrs']['className'] ?? '' );
+		$is_collapsible = self::COLLAPSIBLE_BLOCK === ( $block['blockName'] ?? null );
+		$class          = (string) ( $block['attrs']['className'] ?? '' );
 		if ( false !== strpos( $class, 'is-style-pew-knight-co-branded' ) ) {
+			return 'pew_knight';
+		}
+		if ( $is_collapsible && true === ( $block['attrs']['isCoBranded'] ?? false ) ) {
 			return 'pew_knight';
 		}
 
 		$summary = $this->get_details_summary( $block );
 		if ( 'about this research' === $summary ) {
+			return 'research';
+		}
+		if ( $is_collapsible && 'how we did this' === $this->glossary_title_key( $summary ) ) {
 			return 'research';
 		}
 		if (
@@ -2125,43 +2140,47 @@ class Print_Engine {
 	}
 
 	/**
-	 * Normalize summary text from a core/details block.
+	 * Normalize summary text from a details or collapsible block.
 	 *
-	 * @param array $block Parsed details block.
+	 * @param array $block Parsed details or collapsible block.
 	 * @return string Lowercased, whitespace-normalized summary.
 	 */
 	private function get_details_summary( array $block ): string {
-		$inner_html = (string) ( $block['innerHTML'] ?? '' );
-		if ( '' === $inner_html ) {
-			return '';
-		}
-		if ( 1 !== preg_match( '#<summary\b[^>]*>(.*?)</summary>#is', $inner_html, $matches ) ) {
-			return '';
-		}
-		$summary = wp_strip_all_tags( (string) $matches[1] );
-		$summary = html_entity_decode( $summary, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
-		$summary = (string) preg_replace( '/\s+/u', ' ', $summary );
-		return strtolower( trim( $summary ) );
+		return strtolower( $this->get_details_summary_label( $block ) );
 	}
 
 	/**
-	 * Display title from a core/details summary (original casing).
+	 * Display title from a details summary or collapsible title (original casing).
 	 *
-	 * @param array $block Parsed details block.
+	 * @param array $block Parsed details or collapsible block.
 	 * @return string
 	 */
 	private function get_details_summary_label( array $block ): string {
-		$inner_html = (string) ( $block['innerHTML'] ?? '' );
-		if ( '' === $inner_html ) {
-			return '';
+		if ( self::COLLAPSIBLE_BLOCK === ( $block['blockName'] ?? null ) ) {
+			// Same default and stray-<strong> cleanup as the collapsible's render.php.
+			$raw = (string) ( $block['attrs']['title'] ?? 'How we did this' );
+			$raw = str_replace( array( 'u003cstrongu003e', 'u003c/strongu003e' ), '', $raw );
+		} else {
+			$inner_html = (string) ( $block['innerHTML'] ?? '' );
+			if ( 1 !== preg_match( '#<summary\b[^>]*>(.*?)</summary>#is', $inner_html, $matches ) ) {
+				return '';
+			}
+			$raw = (string) $matches[1];
 		}
-		if ( 1 !== preg_match( '#<summary\b[^>]*>(.*?)</summary>#is', $inner_html, $matches ) ) {
-			return '';
-		}
-		$summary = wp_strip_all_tags( (string) $matches[1] );
+		$summary = wp_strip_all_tags( $raw );
 		$summary = html_entity_decode( $summary, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
 		$summary = (string) preg_replace( '/\s+/u', ' ', $summary );
 		return trim( $summary );
+	}
+
+	/**
+	 * Whether a parsed block is a details-style box the print engine sorts.
+	 *
+	 * @param array $block Parsed block.
+	 * @return bool
+	 */
+	private function is_details_box( array $block ): bool {
+		return in_array( $block['blockName'] ?? null, array( 'core/details', self::COLLAPSIBLE_BLOCK ), true );
 	}
 
 	/**
@@ -2215,7 +2234,7 @@ class Print_Engine {
 	private function find_headings_in_blocks( $blocks, &$headings ) {
 		foreach ( $blocks as $block ) {
 			$name = $block['blockName'] ?? '';
-			if ( 'core/details' === $name ) {
+			if ( $this->is_details_box( $block ) ) {
 				continue;
 			}
 			if ( 'core/heading' === $name ) {

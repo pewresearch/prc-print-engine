@@ -163,8 +163,8 @@ function assignUniqueHeadingId(el, used) {
  *
  * Matches by original slug (and label fallback), not list position, so a
  * missing `hideOnPrint` heading or an extra non-heading `h3` cannot shift
- * later rows. Skips headings inside `details` because the PHP TOC walker
- * does not recurse into those blocks.
+ * later rows. Skips headings inside `details` and legacy collapsibles because
+ * the PHP TOC walker does not recurse into those blocks.
  *
  * @param {DocumentFragment|Element} root Content root.
  */
@@ -256,7 +256,7 @@ function tocTargetHeadings(container, selector) {
 	}
 	return Array.from(container.querySelectorAll(selector)).filter(
 		(el) =>
-			!el.closest('details') &&
+			!el.closest('details, .wp-block-prc-block-collapsible') &&
 			el.id &&
 			el.classList.contains('wp-block-heading')
 	);

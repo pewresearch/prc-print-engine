@@ -1250,6 +1250,28 @@ $color-text-muted: #595959;
 	}
 }
 
+// Legacy prc-block/collapsible boxes that stay in the body print open as
+// sidebars. Its view script toggles .is-open, so open it in CSS instead.
+.print-engine-pdf-view .wp-block-prc-block-collapsible {
+	clear: both;
+	break-inside: auto;
+	page-break-inside: auto;
+
+	.wp-block-prc-block-collapsible__title {
+		break-after: avoid;
+		page-break-after: avoid;
+		cursor: default;
+	}
+
+	.wp-block-prc-block-collapsible__icon {
+		display: none !important;
+	}
+
+	.wp-block-prc-block-collapsible__content {
+		display: block !important;
+	}
+}
+
 // =============================================================================
 // Print Media Query Overrides
 // =============================================================================

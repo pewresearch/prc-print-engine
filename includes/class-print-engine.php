@@ -1159,7 +1159,7 @@ class Print_Engine {
 				break;
 			}
 
-			if ( 'core/post-title' === $name ) {
+			if ( 'core/post-title' === $name || $this->is_audio_player_block( $name ) ) {
 				++$i;
 				continue;
 			}
@@ -1273,6 +1273,18 @@ class Print_Engine {
 			'research_html'   => $research_html,
 			'pew_knight_html' => $pew_knight_html,
 		);
+	}
+
+	/**
+	 * Whether a block is an audio summary player. It plays audio on the web,
+	 * so it has no place on paper, and it often sits between the dek and the
+	 * lede image.
+	 *
+	 * @param string|null $name Block name.
+	 * @return bool
+	 */
+	private function is_audio_player_block( ?string $name ): bool {
+		return null !== $name && 0 === strpos( $name, 'prc-spoken-article/' );
 	}
 
 	/**

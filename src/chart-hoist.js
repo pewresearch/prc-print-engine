@@ -65,6 +65,49 @@ export function firstNonHeadingChild(lead) {
 }
 
 /**
+ * Whether an intro paragraph reads as part of its chart: a short label
+ * styled as a subhead ("Among Democrats"), a sentence that ends in a colon,
+ * or one that points at the chart ("The following table shows …").
+ *
+ * @param {Element} intro Intro paragraph.
+ * @return {boolean} True when the intro must stay with its chart.
+ */
+export function introBindsToChart(intro) {
+	// Footnote markers and the footnote bodies print-layout.js places beside
+	// them are not part of the sentence.
+	const copy = intro.cloneNode(true);
+	copy.querySelectorAll('sup, .print-engine-fn').forEach((node) => {
+		node.remove();
+	});
+	const text = copy.textContent.replace(/\s+/g, ' ').trim();
+	if (!text) {
+		return false;
+	}
+	const isLabel = text.length <= 80 && !/[.!?…]["”’)]*$/.test(text);
+	const pointsAtChart =
+		/\b(following|accompanying|below)\b[^.]{0,40}\b(tables?|charts?|graphics?|figures?)\b|\b(tables?|charts?|graphics?|figures?)\b[^.]{0,20}\bbelow\b/i.test(
+			text
+		);
+	return isLabel || pointsAtChart || /:$/.test(text);
+}
+
+/**
+ * Whether a lead may move to the next page with its chart: it opens with a
+ * heading, or its intro is bound to the chart. Any other lone intro
+ * paragraph stays on its page and the chart is delayed.
+ *
+ * @param {Element} lead Lead wrapper.
+ * @return {boolean} True when the lead moves with its chart.
+ */
+export function leadMovesWithChart(lead) {
+	const intro = firstNonHeadingChild(lead);
+	if (!intro) {
+		return Boolean(lead.firstElementChild);
+	}
+	return lead.firstElementChild !== intro || introBindsToChart(intro);
+}
+
+/**
  * Whether a lead and its chart fit on an empty page with the intro text
  * wrapping beside the chart (the chart placed right after the headings).
  *

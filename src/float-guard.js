@@ -49,6 +49,7 @@ import {
 	fitsOnePageHoisted,
 	hoistTarget,
 	isStackedCompanion,
+	leadMovesWithChart,
 } from './chart-hoist';
 import { isPrintChartFigure } from './chart-reflow';
 import {
@@ -319,7 +320,8 @@ function placeLeadAndChart(figure, lead, rendered, bounds) {
 			!figure.hasAttribute(HOISTED_ATTR) &&
 			fitsOnePageHoisted(lead, figure, bounds),
 		filledBeforeGroup: filledBefore(groupStart, rendered, bounds),
-		groupFitsOnePage: fitsOnePage(lead, figure, bounds),
+		groupFitsOnePage:
+			leadMovesWithChart(lead) && fitsOnePage(lead, figure, bounds),
 		canBreakBeforeGroup: hasBodyContentBefore(rendered, groupStart),
 		isChart: isPrintChartFigure(figure),
 		fitScale: figure.hasAttribute('data-print-shrunk')

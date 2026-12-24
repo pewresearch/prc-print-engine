@@ -243,9 +243,14 @@ $color-text-muted: #595959;
 	}
 }
 
-// Screen-only: dark canvas around white letter pages when the OS prefers dark.
+// Screen-only: dark canvas around white letter pages in dark mode.
 // Does not affect @media print / Puppeteer page.pdf() (print media).
-@media screen and (prefers-color-scheme: dark) {
+// `prefers-color-scheme` never sees the dark-mode-toggle choice, so the OS rule
+// yields to `data-color-scheme` on <html>, which the toggle sets.
+// The :root prefixes must add specificity: Paged.js re-inserts this sheet
+// without its screen media blocks, after this one, so the light base rules
+// would otherwise win.
+@mixin dark-screen-chrome {
 	.print-engine-pdf-view {
 		background: #1a1a1a;
 	}
@@ -262,6 +267,18 @@ $color-text-muted: #595959;
 		background: #fff;
 		color: $color-text;
 		color-scheme: only light;
+	}
+}
+
+@media screen and (prefers-color-scheme: dark) {
+	:root:not([data-color-scheme="light"]) {
+		@include dark-screen-chrome;
+	}
+}
+
+@media screen {
+	:root[data-color-scheme="dark"] {
+		@include dark-screen-chrome;
 	}
 }
 

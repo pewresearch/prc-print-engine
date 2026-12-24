@@ -459,14 +459,17 @@ class Print_Engine {
 					background-size: contain;
 					background-position: center;
 				}
+				/* The OS rule yields to the dark-mode toggle's data-color-scheme on <html>. */
 				@media screen and (prefers-color-scheme: dark) {
-					.print-engine-actions__btn {
+					:where(:root:not([data-color-scheme="light"])) .print-engine-actions__btn {
 						background: #4a4a4a;
 						box-shadow: 0 2px 10px rgba(0, 0, 0, 0.55);
 					}
-					.print-engine-actions__btn:hover:not(:disabled) {
-						background: #bd7912;
-						color: #000;
+				}
+				@media screen {
+					:where(:root[data-color-scheme="dark"]) .print-engine-actions__btn {
+						background: #4a4a4a;
+						box-shadow: 0 2px 10px rgba(0, 0, 0, 0.55);
 					}
 				}
 				@media print {

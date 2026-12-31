@@ -2176,7 +2176,7 @@ class Print_Engine {
 			$raw = (string) ( $block['attrs']['title'] ?? 'How we did this' );
 			$raw = str_replace( array( 'u003cstrongu003e', 'u003c/strongu003e' ), '', $raw );
 		} else {
-			$inner_html = (string) ( $block['innerHTML'] ?? '' );
+			$inner_html = (string) apply_filters( 'prc_block_bits_remove_disabled', $block['innerHTML'] ?? '' );
 			if ( 1 !== preg_match( '#<summary\b[^>]*>(.*?)</summary>#is', $inner_html, $matches ) ) {
 				return '';
 			}
@@ -2259,7 +2259,7 @@ class Print_Engine {
 				$keep_h2 = 2 === $level;
 				$keep_h3 = 3 === $level && ! $hidden;
 				if ( $keep_h2 || $keep_h3 ) {
-					$text = trim( wp_strip_all_tags( $block['innerHTML'] ?? '' ) );
+					$text = trim( wp_strip_all_tags( apply_filters( 'prc_block_bits_remove_disabled', $block['innerHTML'] ?? '' ) ) );
 					if ( ! empty( $text ) ) {
 						$anchor     = ! empty( $attrs['anchor'] ) ? $attrs['anchor'] : sanitize_title( $text );
 						$headings[] = array(

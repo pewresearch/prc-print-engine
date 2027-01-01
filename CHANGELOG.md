@@ -1,5 +1,11 @@
 # @prc/print-engine
 
+## 1.3.4
+
+### Patch Changes
+
+- 7d551f2: A block bit that is disabled in Settings no longer renders. Before, its saved text stayed on the page (an icon bit could show as `%icon%`), and also showed in excerpts, Markdown, email, Apple News and print tables of contents. Saved post content does not change.
+
 ## 1.3.3
 
 ### Patch Changes
